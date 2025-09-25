@@ -1,0 +1,57 @@
+version: "3.9"
+services:
+  postgres:
+    container_name: tbt_postgres_17.6_container
+    image: postgres:17.6-alpine3.21
+    environment:
+      POSTGRES_DB: "tbt"
+      POSTGRES_USER: "postgres"
+      POSTGRES_PASSWORD: "example"
+      PGDATA: "/var/lib/postgresql/data/pgdata"
+    volumes:
+      - ./backups/TBT_backup_20250827_6 main circuit breakers.sql:/docker-entrypoint-initdb.d
+      - tbtdb-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U habrpguser -d habrdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 4G
+    networks:
+      - tbt
+
+  pgadmin:
+    container_name: tbt_pgadmin_container
+    image: dpage/pgadmin4:9.8
+    environment:
+      PGADMIN_DEFAULT_EMAIL: "nerv@example.com"
+      PGADMIN_DEFAULT_PASSWORD: "example"
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+    volumes:
+      - tbtpgadmin-data:/var/lib/pgadmin
+    ports:
+      - "5050:3080"
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 1G
+    networks:
+      - tbt
+
+volumes:
+  tbtdb-data:
+  tbtpgadmin-data:
+
+networks:
+  tbt:
+    driver: bridge
